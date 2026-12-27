@@ -5,6 +5,8 @@ ksp = "2.1.0-1.0.29"
 coreKtx = "1.15.0"
 junit = "4.13.2"
 robolectric = "4.14.1"
+# The Android 14 image that Robolectric 4.14.1 expects. Change both together.
+robolectricAndroid = "14-robolectric-10818077-i7"
 androidxTestCore = "1.6.1"
 junitVersion = "1.2.1"
 espressoCore = "3.6.1"
@@ -66,6 +68,7 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 
 # Testing
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+robolectric-android = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroid" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

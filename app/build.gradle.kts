@@ -64,6 +64,19 @@ android {
     }
 }
 
+// Robolectric downloads its Android image during the tests, without retries. Gradle fetches and caches it instead.
+val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
+val robolectricDir = layout.buildDirectory.dir("robolectric")
+val prepareRobolectric by tasks.registering(Sync::class) {
+    from(robolectricRuntime)
+    into(robolectricDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectric)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.path)
+}
+
 dependencies {
     // Core & Lifecycle
     implementation(libs.androidx.core.ktx)
@@ -105,6 +118,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    robolectricRuntime(libs.robolectric.android)
     testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
