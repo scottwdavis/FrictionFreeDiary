@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "frictionfree-diary",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // global_fetch_strictly_public is required to verify Claude's identity document safely.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // The database and key store are created automatically on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "frictionfree-diary" }],
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // While "true", an empty database is filled with made-up entries.
+  "vars": { "SAMPLE_DATA": "true" }
+}

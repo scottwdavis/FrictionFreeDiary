@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local runs. Use a different key from the real one.
+OWNER_KEY=local-only-key-change-me-0123456789abcdef
