@@ -5,8 +5,8 @@ ksp = "2.1.0-1.0.29"
 coreKtx = "1.15.0"
 junit = "4.13.2"
 robolectric = "4.14.1"
-# The Android 14 image that Robolectric 4.14.1 expects. Change both together.
-robolectricAndroid = "14-robolectric-10818077-i7"
+# The newest Android image that Robolectric 4.14.1 supports, which it always loads. Change both together.
+robolectricAndroid = "15-robolectric-12650502-i7"
 androidxTestCore = "1.6.1"
 junitVersion = "1.2.1"
 espressoCore = "3.6.1"

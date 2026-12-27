@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 
 // A plain Application, because DiaryApplication opens the real encrypted database.
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
+@Config(sdk = [35], application = Application::class)
 class DiaryRepositoryTest {
 
     private lateinit var database: DiaryDatabase
