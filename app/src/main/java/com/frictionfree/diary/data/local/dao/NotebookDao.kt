@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.frictionfree.diary.data.local.entities.NotebookEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -20,7 +21,9 @@ interface NotebookDao {
     @Query("SELECT * FROM notebooks WHERE id = :id LIMIT 1")
     suspend fun getNotebookById(id: String): NotebookEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // Upsert, not REPLACE: REPLACE deletes the old row first, which triggers
+    // ON DELETE SET_DEFAULT on entries.notebookId and fails its NOT NULL constraint.
+    @Upsert
     suspend fun insertNotebook(notebook: NotebookEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

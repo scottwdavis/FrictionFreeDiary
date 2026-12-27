@@ -409,7 +409,7 @@ class DiaryRepositoryImpl(
 
     // Export / Import
     override suspend fun getExportData(): ExportData {
-        val allEntities = entryDao.getAllEntries()
+        val allEntities = entryDao.getAllEntriesIncludingArchived()
         val entries = allEntities.map { entity ->
             val tags = tagDao.getTagsForEntry(entity.id)
             val media = decodeMediaList(entity.mediaUrisJson)
