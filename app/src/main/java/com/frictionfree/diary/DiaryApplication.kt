@@ -2,6 +2,7 @@ package com.frictionfree.diary
 
 import android.app.Application
 import android.util.Log
+import com.frictionfree.diary.sync.ConnectedEdition
 import com.frictionfree.diary.data.local.DiaryDatabase
 import com.frictionfree.diary.data.repository.DiaryRepository
 import com.frictionfree.diary.data.repository.DiaryRepositoryImpl
@@ -44,5 +45,6 @@ class DiaryApplication : Application() {
         applicationScope.launch {
             diaryRepository.warmUp()
         }
+        ConnectedEdition.start(this)
     }
 }

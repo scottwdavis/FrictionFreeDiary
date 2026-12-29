@@ -58,7 +58,24 @@ const MIGRATIONS: string[][] = [
       INSERT INTO entries_fts (rowid, title, content) VALUES (new.seq, new.title, new.content);
     END`,
   ],
+  [
+    // Version 1 only ever held made-up entries, so real sync starts from an empty diary.
+    `DELETE FROM entries`,
+    `DELETE FROM entry_versions`,
+    `DELETE FROM notebooks`,
+    `ALTER TABLE notebooks ADD COLUMN icon TEXT NOT NULL DEFAULT 'book'`,
+    `ALTER TABLE notebooks ADD COLUMN color_hex TEXT NOT NULL DEFAULT '#2E7D32'`,
+    `ALTER TABLE notebooks ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE notebooks ADD COLUMN rev INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE notebooks ADD COLUMN deleted_at INTEGER`,
+    `CREATE TABLE devices (token_hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`,
+    `CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  ],
 ];
+
+// Dropped in this order because entries refers to notebooks.
+const TABLES = ["entries_fts", "entry_versions", "entries", "notebooks", "devices", "settings", "counters", "schema_versions"];
+const CREATE_VERSIONS = "CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)";
 
 async function currentVersion(db: D1Database): Promise<number> {
   const row = await db.prepare("SELECT MAX(version) AS version FROM schema_versions").first<{ version: number | null }>();
@@ -67,7 +84,7 @@ async function currentVersion(db: D1Database): Promise<number> {
 
 /** Creates or upgrades the tables. Safe to call from several requests at once. */
 export async function ensureSchema(db: D1Database, sampleData: boolean): Promise<void> {
-  await db.prepare("CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)").run();
+  await db.prepare(CREATE_VERSIONS).run();
   for (let version = (await currentVersion(db)) + 1; version <= MIGRATIONS.length; version++) {
     try {
       // The version row goes first: if another request already ran this step, the whole batch rolls back.
@@ -80,6 +97,23 @@ export async function ensureSchema(db: D1Database, sampleData: boolean): Promise
     }
   }
   if (sampleData) await addSampleData(db);
+}
+
+/**
+ * Erases the diary, its history and every phone's access. Dropping the tables, rather than deleting
+ * rows, keeps a large diary within the hosting plan's daily write limit.
+ */
+export async function eraseEverything(db: D1Database): Promise<void> {
+  const rev = await db.prepare("SELECT value FROM counters WHERE name = 'rev'").first<number>("value");
+  await db.batch(
+    [
+      ...TABLES.map((table) => `DROP TABLE ${table}`),
+      CREATE_VERSIONS,
+      ...MIGRATIONS.flatMap((statements, i) => [...statements, `INSERT INTO schema_versions (version) VALUES (${i + 1})`]),
+      // Revisions never go backwards, so nothing saved elsewhere can be mistaken for current.
+      `UPDATE counters SET value = ${(rev ?? 0) + 1} WHERE name = 'rev'`,
+    ].map((sql) => db.prepare(sql)),
+  );
 }
 
 const DAY = 86_400_000;

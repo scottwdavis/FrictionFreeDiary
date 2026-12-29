@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.frictionfree.diary.sync.ConnectedEdition
 import kotlinx.coroutines.launch
 
 data class OnboardingPageData(
@@ -63,7 +64,7 @@ fun OnboardingScreen(
         ),
         OnboardingPageData(
             title = "Zero Data Mining",
-            subtitle = "Zero internet permissions declared. Your thoughts never touch the cloud and strictly belong to you.",
+            subtitle = ConnectedEdition.ONBOARDING_PRIVACY,
             icon = Icons.Default.Security
         ),
         OnboardingPageData(

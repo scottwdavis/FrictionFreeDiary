@@ -123,27 +123,31 @@ com.frictionfree.diary/
 4. Connect an Android device or start an emulator running Android 8.0 (API 26) or higher.
 5. Click **Run** (`Shift + F10`).
 
-### Private server (work in progress)
-`server/` holds an optional private server that lets Claude read and write diary entries. The app doesn't connect to it, and still has no internet permission. See [`server/README.md`](server/README.md).
+### Editions
+- **offline** (the default) has no internet permission.
+- **connected** can sync the diary with your own private server, which lets Claude read and write entries. Nothing is sent until you connect it in **Settings > Claude Access**. See [`server/README.md`](server/README.md).
+
+Both install as the same app, so either can replace the other without losing the diary. In Android Studio, pick one under **Build Variants**.
 
 ### Command Line Build
 ```bash
 # Run unit tests
-./gradlew testDebugUnitTest
+./gradlew testOfflineDebugUnitTest testConnectedDebugUnitTest
 
-# Assemble debug APK
-./gradlew assembleDebug
+# Assemble a debug APK
+./gradlew assembleOfflineDebug     # or assembleConnectedDebug
 
-# Output APK location:
-# app/build/outputs/apk/debug/app-debug.apk
+# Output APK locations:
+# app/build/outputs/apk/offline/debug/app-offline-debug.apk
+# app/build/outputs/apk/connected/debug/app-connected-debug.apk
 ```
 
 ---
 
 ## 🛡️ Zero-Network Privacy Philosophy
 
-FrictionFree Diary's `AndroidManifest.xml` does not declare `android.permission.INTERNET`.
-Because the operating system sandbox forbids any socket creation without this permission, you can be mathematically certain that your private thoughts, photos, coordinates, and encryption keys never leave your device.
+The offline edition's `AndroidManifest.xml` does not declare `android.permission.INTERNET`.
+Because the operating system sandbox forbids any socket creation without this permission, you can be mathematically certain that your private thoughts, photos, coordinates, and encryption keys never leave your device. The optional connected edition does declare it, to sync entries (not photos or keys) with your own server.
 
 ---
 

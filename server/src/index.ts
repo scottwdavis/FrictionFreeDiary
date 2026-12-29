@@ -4,6 +4,7 @@ import { authorize, ownerKeyIsSet, page } from "./authorize";
 import type { Env } from "./env";
 import { ensureSchema } from "./schema";
 import { DiaryStore } from "./store";
+import { handleSync, purgeDeleted } from "./sync";
 import { buildServer } from "./tools";
 
 let schemaReady: Promise<void> | undefined;
@@ -30,6 +31,10 @@ const site = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/authorize") return authorize(request, env);
+    if (url.pathname.startsWith("/sync/")) {
+      await prepareDatabase(env);
+      return handleSync(request, env, url);
+    }
     if (url.pathname === "/") {
       return ownerKeyIsSet(env)
         ? page("Diary server is running", `<p>Connector address: <code>${url.origin}/mcp</code></p>`)
@@ -65,5 +70,9 @@ function providerFor(origin: string): OAuthProvider<Env> {
 export default {
   fetch(request, env, ctx) {
     return providerFor(new URL(request.url).origin).fetch(request, env, ctx);
+  },
+  async scheduled(_controller, env) {
+    await prepareDatabase(env);
+    await purgeDeleted(env.DB);
   },
 } satisfies ExportedHandler<Env>;

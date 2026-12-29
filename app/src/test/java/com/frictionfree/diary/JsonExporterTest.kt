@@ -93,7 +93,7 @@ class JsonExporterTest {
     @Test
     fun testPackageExportRewritesMediaAndPreservesOrderAndReusesSharedFiles() {
         // Create temporary image files
-        val tempDir = java.io.File(System.getProperty("java.io.tmpdir"), "exporter_test_${System.currentTimeMillis()}")
+        val tempDir = java.nio.file.Files.createTempDirectory("exporter_test").toFile()
         tempDir.mkdirs()
         try {
             val img1 = java.io.File(tempDir, "photo1.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
@@ -140,7 +140,7 @@ class JsonExporterTest {
 
     @Test
     fun testPackageZipValidationRejectsUnsafeAndMissingAssets() {
-        val tempDir = java.io.File(System.getProperty("java.io.tmpdir"), "zip_val_${System.currentTimeMillis()}")
+        val tempDir = java.nio.file.Files.createTempDirectory("zip_val").toFile()
         tempDir.mkdirs()
         try {
             // Check unsafe path rejection logic

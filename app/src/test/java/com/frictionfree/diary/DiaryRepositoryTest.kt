@@ -58,4 +58,13 @@ class DiaryRepositoryTest {
         assertEquals("Plans", repository.getNotebookById("default_ideas")?.name)
         assertEquals("default_ideas", repository.getEntryByIdDirect("entry")?.notebookId)
     }
+
+    @Test
+    fun entriesKeepTagsTheyShare() = runBlocking {
+        repository.saveEntry(DiaryEntry(id = "first", content = "A #walk"))
+        repository.saveEntry(DiaryEntry(id = "second", content = "Another #walk"))
+
+        assertEquals(listOf("walk"), repository.getEntryByIdDirect("first")?.tags)
+        assertEquals(listOf("walk"), repository.getEntryByIdDirect("second")?.tags)
+    }
 }
