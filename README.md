@@ -132,7 +132,7 @@ Both install as the same app, so either can replace the other without losing the
 ### Command Line Build
 ```bash
 # Run unit tests
-./gradlew testDebugUnitTest
+./gradlew testOfflineDebugUnitTest testConnectedDebugUnitTest
 
 # Assemble a debug APK
 ./gradlew assembleOfflineDebug     # or assembleConnectedDebug

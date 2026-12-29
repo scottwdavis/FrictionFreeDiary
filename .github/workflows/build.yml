@@ -35,7 +35,7 @@ jobs:
         (cd server && npm ci && printf 'OWNER_KEY=ci-only-key-with-at-least-32-characters\nSAMPLE_DATA=false\n' > .dev.vars)
         (cd server && npx wrangler dev --port 8787 > /tmp/server.log 2>&1 &)
         curl --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused --output /dev/null http://127.0.0.1:8787/
-        ./gradlew testDebugUnitTest || { tail -50 /tmp/server.log; exit 1; }
+        ./gradlew --continue testOfflineDebugUnitTest testConnectedDebugUnitTest || { tail -50 /tmp/server.log; exit 1; }
       env:
         DIARY_TEST_SERVER: http://127.0.0.1:8787
         DIARY_TEST_KEY: ci-only-key-with-at-least-32-characters
