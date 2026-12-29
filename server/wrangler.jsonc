@@ -8,6 +8,11 @@
   // The database and key store are created automatically on the first deploy.
   "d1_databases": [{ "binding": "DB", "database_name": "frictionfree-diary" }],
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
-  // While "true", an empty database is filled with made-up entries.
-  "vars": { "SAMPLE_DATA": "true" }
+  // Preview copies would share the real database.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Daily: permanently erases entries deleted more than 30 days ago.
+  "triggers": { "crons": ["17 9 * * *"] },
+  // "true" fills an empty database with made-up entries. For local runs only.
+  "vars": { "SAMPLE_DATA": "false" }
 }

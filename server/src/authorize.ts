@@ -30,7 +30,7 @@ function consentForm(details: ConsentDescription, handle: string): string {
 </form>`;
 }
 
-async function isOwnerKey(given: string, env: Env): Promise<boolean> {
+export async function isOwnerKey(given: string, env: Env): Promise<boolean> {
   if (!ownerKeyIsSet(env)) return false;
   const digest = (text: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   const [a, b] = await Promise.all([digest(given.trim()), digest(env.OWNER_KEY!.trim())]);

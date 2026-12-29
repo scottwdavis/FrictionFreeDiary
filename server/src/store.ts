@@ -154,12 +154,17 @@ function withTags(title: string, content: string, tags: string[]): string {
 export class DiaryStore {
   constructor(private readonly db: D1Database) {}
 
+  /** The owner can pause Claude's access from the app. */
+  async isPaused(): Promise<boolean> {
+    return (await this.db.prepare("SELECT value FROM settings WHERE name = 'paused'").first<string>("value")) === "true";
+  }
+
   async listNotebooks(): Promise<Notebook[]> {
     const { results } = await this.db
       .prepare(
         `SELECT n.id, n.name, n.description, COUNT(e.seq) AS entry_count
          FROM notebooks n LEFT JOIN entries e ON e.notebook_id = n.id AND e.deleted_at IS NULL
-         GROUP BY n.id ORDER BY n.is_default DESC, n.name`,
+         WHERE n.deleted_at IS NULL GROUP BY n.id ORDER BY n.is_default DESC, n.name`,
       )
       .all<Notebook>();
     return results;
@@ -302,8 +307,8 @@ export class DiaryStore {
 
   private async resolveNotebook(id?: string): Promise<string> {
     const row = id
-      ? await this.db.prepare("SELECT id FROM notebooks WHERE id = ?").bind(id).first<{ id: string }>()
-      : await this.db.prepare("SELECT id FROM notebooks ORDER BY is_default DESC, name LIMIT 1").first<{ id: string }>();
+      ? await this.db.prepare("SELECT id FROM notebooks WHERE id = ? AND deleted_at IS NULL").bind(id).first<{ id: string }>()
+      : await this.db.prepare("SELECT id FROM notebooks WHERE deleted_at IS NULL ORDER BY is_default DESC, name LIMIT 1").first<{ id: string }>();
     if (!row) throw new DiaryError(id ? "There is no notebook with that id." : "The diary has no notebooks yet.");
     return row.id;
   }

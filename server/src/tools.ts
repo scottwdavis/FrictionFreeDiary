@@ -17,8 +17,9 @@ const rev = z.number().int().describe("The rev that get_entry returned");
 const READ = { readOnlyHint: true, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
-async function answer(work: () => Promise<unknown>): Promise<CallToolResult> {
+async function answer(store: DiaryStore, work: () => Promise<unknown>): Promise<CallToolResult> {
   try {
+    if (await store.isPaused()) throw new DiaryError("The owner has paused access to the diary. They can turn it back on in the app's settings.");
     return { content: [{ type: "text", text: JSON.stringify(await work()) }] };
   } catch (error) {
     if (error instanceof DiaryError) return { isError: true, content: [{ type: "text", text: error.message }] };
@@ -34,7 +35,7 @@ export function buildServer(store: DiaryStore): McpServer {
   server.registerTool(
     "list_notebooks",
     { title: "List notebooks", description: "List the diary's notebooks and how many entries each has.", annotations: READ },
-    () => answer(() => store.listNotebooks()),
+    () => answer(store, () => store.listNotebooks()),
   );
 
   server.registerTool(
@@ -53,7 +54,7 @@ export function buildServer(store: DiaryStore): McpServer {
       },
       annotations: READ,
     },
-    (args) => answer(() => store.listEntries(args)),
+    (args) => answer(store, () => store.listEntries(args)),
   );
 
   server.registerTool(
@@ -64,13 +65,13 @@ export function buildServer(store: DiaryStore): McpServer {
       inputSchema: { query: z.string().min(1).max(500), include_archived: z.boolean().optional(), limit: limit.describe("Default 20") },
       annotations: READ,
     },
-    ({ query, ...options }) => answer(() => store.searchEntries(query, options)),
+    ({ query, ...options }) => answer(store, () => store.searchEntries(query, options)),
   );
 
   server.registerTool(
     "get_entry",
     { title: "Read an entry", description: "Read one diary entry in full, with the rev needed to change it.", inputSchema: { id }, annotations: READ },
-    (args) => answer(() => store.getEntry(args.id)),
+    (args) => answer(store, () => store.getEntry(args.id)),
   );
 
   server.registerTool(
@@ -88,7 +89,7 @@ export function buildServer(store: DiaryStore): McpServer {
       },
       annotations: { ...WRITE, idempotentHint: true },
     },
-    (args) => answer(() => store.createEntry(args)),
+    (args) => answer(store, () => store.createEntry(args)),
   );
 
   server.registerTool(
@@ -99,7 +100,7 @@ export function buildServer(store: DiaryStore): McpServer {
       inputSchema: { id, rev, text: z.string().min(1).max(MAX_CONTENT) },
       annotations: WRITE,
     },
-    (args) => answer(() => store.appendToEntry(args.id, args.rev, args.text)),
+    (args) => answer(store, () => store.appendToEntry(args.id, args.rev, args.text)),
   );
 
   server.registerTool(
@@ -118,7 +119,7 @@ export function buildServer(store: DiaryStore): McpServer {
       },
       annotations: { ...WRITE, destructiveHint: true },
     },
-    ({ id, rev, ...change }) => answer(() => store.editEntry(id, rev, change)),
+    ({ id, rev, ...change }) => answer(store, () => store.editEntry(id, rev, change)),
   );
 
   return server;
