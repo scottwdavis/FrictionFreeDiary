@@ -87,6 +87,10 @@ val prepareRobolectric by tasks.registering(Sync::class) {
 }
 tasks.withType<Test>().configureEach {
     dependsOn(prepareRobolectric)
+    // Gradle can't see changes in the sync server, so results from an earlier run say nothing about it.
+    val usesServer = providers.environmentVariable("DIARY_TEST_SERVER").isPresent
+    outputs.upToDateWhen { !usesServer }
+    outputs.cacheIf { !usesServer }
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.path)
 }
