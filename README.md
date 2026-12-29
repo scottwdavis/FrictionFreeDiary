@@ -123,6 +123,9 @@ com.frictionfree.diary/
 4. Connect an Android device or start an emulator running Android 8.0 (API 26) or higher.
 5. Click **Run** (`Shift + F10`).
 
+### Private server (work in progress)
+`server/` holds an optional private server that lets Claude read and write diary entries. The app doesn't connect to it, and still has no internet permission. See [`server/README.md`](server/README.md).
+
 ### Command Line Build
 ```bash
 # Run unit tests

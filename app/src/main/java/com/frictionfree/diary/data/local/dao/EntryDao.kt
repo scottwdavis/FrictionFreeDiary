@@ -17,6 +17,9 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE isArchived = :isArchived ORDER BY isPinned DESC, createdAt DESC")
     suspend fun getAllEntries(isArchived: Boolean = false): List<DiaryEntryEntity>
 
+    @Query("SELECT * FROM entries ORDER BY isPinned DESC, createdAt DESC")
+    suspend fun getAllEntriesIncludingArchived(): List<DiaryEntryEntity>
+
     @Query("SELECT * FROM entries WHERE id = :id LIMIT 1")
     suspend fun getEntryById(id: String): DiaryEntryEntity?
 
