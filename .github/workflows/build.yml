@@ -36,6 +36,7 @@ jobs:
         (cd server && npx wrangler dev --port 8787 > /tmp/server.log 2>&1 &)
         curl --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused --output /dev/null http://127.0.0.1:8787/
         ./gradlew --continue testOfflineDebugUnitTest testConnectedDebugUnitTest || { tail -50 /tmp/server.log; exit 1; }
+        grep "POST /sync/erase 200" /tmp/server.log # The last step of the test against the server.
       env:
         DIARY_TEST_SERVER: http://127.0.0.1:8787
         DIARY_TEST_KEY: ci-only-key-with-at-least-32-characters
@@ -48,7 +49,7 @@ jobs:
         aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
         permissions() { "$aapt2" dump permissions app/build/outputs/apk/$1/debug/*.apk; }
         permissions offline | tee /dev/stderr | grep -q USE_BIOMETRIC
-        ! permissions offline | grep -q android.permission.INTERNET
+        if permissions offline | grep -q android.permission.INTERNET; then exit 1; fi
         permissions connected | grep -q android.permission.INTERNET
 
     - name: Upload Debug APK
