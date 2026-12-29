@@ -55,13 +55,13 @@ describe("phone access", () => {
 describe("push and pull", () => {
   it("returns every field as it was sent", async () => {
     const acks = await push([entry("a")]);
-    expect(acks.entries).toEqual([{ id: "a", rev: expect.any(Number), last_edited_by: "owner" }]);
+    expect(acks.entries).toEqual([{ id: "a", rev: expect.any(Number), last_edited_by: "owner", has_history: false }]);
     const { base_rev, ...sent } = entry("a");
     const page = await pull();
-    expect(page.entries).toEqual([{ ...sent, rev: acks.entries[0].rev, last_edited_by: "owner" }]);
+    expect(page.entries).toEqual([{ ...sent, rev: acks.entries[0].rev, last_edited_by: "owner", has_history: false }]);
     const { base_rev: _, ...sentNotebook } = notebook;
     expect(page.notebooks).toEqual([{ ...sentNotebook, rev: expect.any(Number) }]);
-    expect(await pull(page.next)).toEqual({ notebooks: [], entries: [], next: page.next, more: false });
+    expect(await pull(page.next)).toEqual({ notebooks: [], entries: [], next: page.next, more: false, paused: false });
   });
 
   it("pages by count and by size without missing or repeating entries", async () => {
@@ -96,6 +96,16 @@ describe("push and pull", () => {
       ["Text a\n\nFrom Claude", "claude"],
       ["Text a", "owner"],
     ]);
+  });
+
+  it("keeps the owner's text when they restore Claude's version", async () => {
+    const [first] = (await push([entry("a")])).entries;
+    await store.appendToEntry("a", first.rev, "From Claude\n");
+    const [second] = (await push([entry("a", { base_rev: first.rev, content: "Phone text" })])).entries;
+    expect(second.has_history).toBe(true);
+    await push([entry("a", { base_rev: second.rev, content: "Text a\n\nFrom Claude" })]);
+    const { versions } = await json(request("versions?entry_id=a"));
+    expect(versions[0]).toMatchObject({ content: "Phone text", edited_by: "owner" });
   });
 
   it("keeps Claude's label, and adds no history, when only a detail changes", async () => {
@@ -156,6 +166,7 @@ describe("pausing", () => {
       expect(result.content[0]!.text, name).toContain("paused");
     }
     await push([entry("a")]);
+    expect((await pull()).paused).toBe(true);
     await json(request("pause", { paused: false }));
     expect((await tools.list_notebooks!.handler({}, {})).isError).toBeFalsy();
   });

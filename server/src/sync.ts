@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { isOwnerKey } from "./authorize";
+import { isOwnerKey, ownerKeyIsSet } from "./authorize";
 import type { Env } from "./env";
 import { eraseEverything } from "./schema";
+import { DiaryStore } from "./store";
 
 const DAY = 86_400_000;
 const KEEP_DELETED = 30 * DAY;
@@ -57,7 +58,14 @@ const ROW_REV = `${COUNTER} - json_array_length(?1) + j.key + 1`;
 const field = (name: string) => `j.value ->> '$.${name}'`;
 const IS_DELETED = `${field("deleted")} = 1`;
 
-/** The phone's version always wins. Text it replaces without having seen it, or that Claude wrote, goes to the history. */
+// The app trims text when it saves.
+const trimmed = (text: string) => `trim(${text}, char(32, 9, 10, 13))`;
+const HAS_HISTORY = `EXISTS (SELECT 1 FROM entry_versions v WHERE v.entry_id = entries.id) AS has_history`;
+
+/**
+ * The phone's version always wins. Text goes to the history if the phone replaces it without having seen it,
+ * if Claude wrote it, or if it makes way for an earlier version that the owner restored.
+ */
 export async function push(db: D1Database, changes: Push) {
   const now = Date.now();
   const revise = (rows: string) => db.prepare(`UPDATE counters SET value = value + json_array_length(?1) WHERE name = 'rev'`).bind(rows);
@@ -93,7 +101,9 @@ export async function push(db: D1Database, changes: Push) {
          SELECT e.id, e.rev, e.title, e.content, e.tags, e.last_edited_by, ?2
          FROM json_each(?1) j JOIN entries e ON e.id = ${field("id")}
          WHERE NOT ${IS_DELETED} AND e.deleted_at IS NULL
-           AND (e.rev <> ${field("base_rev")} OR e.last_edited_by = 'claude')
+           AND (e.rev <> ${field("base_rev")} OR e.last_edited_by = 'claude' OR EXISTS (
+             SELECT 1 FROM entry_versions v WHERE v.entry_id = e.id
+               AND ${trimmed("v.title")} = ${trimmed(field("title"))} AND ${trimmed("v.content")} = ${trimmed(field("content"))}))
            AND (e.title <> ${field("title")} OR e.content <> ${field("content")})`,
       )
       .bind(entries, now),
@@ -111,10 +121,10 @@ export async function push(db: D1Database, changes: Push) {
       .prepare(`UPDATE entries SET deleted_at = ?2, rev = ${ROW_REV} FROM json_each(?1) j WHERE entries.id = ${field("id")} AND ${IS_DELETED}`)
       .bind(entries, now),
     db.prepare(`SELECT id, rev FROM notebooks WHERE id IN (SELECT ${field("id")} FROM json_each(?1) j)`).bind(notebooks),
-    db.prepare(`SELECT id, rev, last_edited_by FROM entries WHERE id IN (SELECT ${field("id")} FROM json_each(?1) j)`).bind(entries),
+    db.prepare(`SELECT id, rev, last_edited_by, ${HAS_HISTORY} FROM entries WHERE id IN (SELECT ${field("id")} FROM json_each(?1) j)`).bind(entries),
   );
-  const results = await db.batch<{ id: string; rev: number }>(statements);
-  return { notebooks: results.at(-2)!.results, entries: results.at(-1)!.results };
+  const results = await db.batch<Raw>(statements);
+  return { notebooks: results.at(-2)!.results, entries: results.at(-1)!.results.map((row) => ({ ...row, ...flags(row, ["has_history"]) })) };
 }
 
 type Raw = Record<string, unknown> & { id: string; rev: number; deleted_at: number | null };
@@ -128,7 +138,7 @@ export async function pull(db: D1Database, since: number) {
       .prepare(
         `SELECT * FROM (
            SELECT *, SUM(length(content)) OVER (ORDER BY rev) - length(content) AS chars_before
-           FROM (SELECT * FROM entries WHERE rev > ? ORDER BY rev LIMIT ${PAGE_ENTRIES})
+           FROM (SELECT *, ${HAS_HISTORY} FROM entries WHERE rev > ? ORDER BY rev LIMIT ${PAGE_ENTRIES})
          ) WHERE chars_before < ${PAGE_CHARS} ORDER BY rev`,
       )
       .bind(since),
@@ -151,13 +161,14 @@ export async function pull(db: D1Database, since: number) {
             tags: JSON.parse(row.tags as string), created_at: row.created_at, updated_at: row.updated_at,
             location_name: row.location_name, latitude: row.latitude, longitude: row.longitude, mood_emoji: row.mood_emoji,
             color_hex: row.color_hex, photo_count: row.photo_count, last_edited_by: row.last_edited_by,
-            ...flags(row, ["is_pinned", "is_favorite", "is_archived"]),
+            ...flags(row, ["is_pinned", "is_favorite", "is_archived", "has_history"]),
           }
         : { id: row.id, rev: row.rev, deleted: true },
     ),
     // While there are more entries, the next page starts right after the last one sent.
     next: more ? last : Math.max(since, last ?? 0, notebooks!.results.at(-1)?.rev ?? 0),
     more,
+    paused: await new DiaryStore(db).isPaused(),
   };
 }
 
@@ -197,6 +208,7 @@ export async function handleSync(request: Request, env: Env, url: URL): Promise<
   const db = env.DB;
 
   if (route === "POST connect") {
+    if (!ownerKeyIsSet(env)) return problem("The server has no owner key yet. Add it in the hosting settings.", 503);
     const input = await body(request, z.object({ owner_key: z.string().max(1000) }));
     if (!input || !(await isOwnerKey(input.owner_key, env))) return problem("That owner key isn't right.", 403);
     const token = hex(crypto.getRandomValues(new Uint8Array(32)));

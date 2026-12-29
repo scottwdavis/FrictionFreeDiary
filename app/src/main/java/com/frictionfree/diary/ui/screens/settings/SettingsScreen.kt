@@ -84,6 +84,7 @@ import androidx.core.content.FileProvider
 import com.frictionfree.diary.data.repository.AppFontFamily
 import com.frictionfree.diary.data.repository.AppFontSize
 import com.frictionfree.diary.data.repository.AppTheme
+import com.frictionfree.diary.sync.ConnectedEdition
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -508,6 +509,9 @@ fun SettingsScreen(
                 }
             }
 
+            // Only in the connected edition
+            ConnectedEdition.SettingsSection()
+
             // Section 5: Open Source & Ethos
             SectionHeader(icon = Icons.Default.Info, title = "Open Source & Privacy Ethos")
 
@@ -526,8 +530,8 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "• 100% Free & Open Source under the MIT License\n" +
-                                "• Zero cloud accounts, zero subscriptions, no paywalls\n" +
-                                "• Zero network permission declared (cannot leak data)\n" +
+                                "• Zero subscriptions, no paywalls\n" +
+                                "• ${ConnectedEdition.NETWORK_NOTE}\n" +
                                 "• Hardware encrypted local storage\n" +
                                 "• Built with Kotlin & Jetpack Compose",
                         style = MaterialTheme.typography.bodyMedium,
@@ -552,7 +556,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionHeader(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String) {
+internal fun SectionHeader(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 4.dp)

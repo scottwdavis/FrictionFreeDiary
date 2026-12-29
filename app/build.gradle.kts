@@ -39,6 +39,20 @@ android {
         }
     }
 
+    // Both install as the same app, so one can replace the other without losing the diary.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("offline") {
+            dimension = "edition"
+            isDefault = true
+        }
+        // The only one that can go online: it syncs with the owner's own server (see server/README.md).
+        create("connected") {
+            dimension = "edition"
+            versionNameSuffix = "-connected"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -21,20 +21,41 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
     - name: Run Unit Tests
-      run: ./gradlew testDebugUnitTest
+      run: |
+        # The connected edition is also tested against the real server, run here with a throwaway key.
+        (cd server && npm ci && printf 'OWNER_KEY=ci-only-key-with-at-least-32-characters\nSAMPLE_DATA=false\n' > .dev.vars)
+        (cd server && npx wrangler dev --port 8787 > /tmp/server.log 2>&1 &)
+        curl --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused --output /dev/null http://127.0.0.1:8787/
+        ./gradlew testDebugUnitTest || { tail -50 /tmp/server.log; exit 1; }
+      env:
+        DIARY_TEST_SERVER: http://127.0.0.1:8787
+        DIARY_TEST_KEY: ci-only-key-with-at-least-32-characters
 
-    - name: Build Debug APK
+    - name: Build Debug APKs
       run: ./gradlew assembleDebug
+
+    - name: Check that only the connected edition can go online
+      run: |
+        aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+        permissions() { "$aapt2" dump permissions app/build/outputs/apk/$1/debug/*.apk; }
+        permissions offline | tee /dev/stderr | grep -q USE_BIOMETRIC
+        ! permissions offline | grep -q android.permission.INTERNET
+        permissions connected | grep -q android.permission.INTERNET
 
     - name: Upload Debug APK
       uses: actions/upload-artifact@v4
       with:
         name: FrictionFreeDiary-Debug-APK
-        path: app/build/outputs/apk/debug/*.apk
+        path: app/build/outputs/apk/*/debug/*.apk
 
   server:
     runs-on: ubuntu-latest

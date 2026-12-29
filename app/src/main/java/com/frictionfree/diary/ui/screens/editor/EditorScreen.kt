@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.frictionfree.diary.data.model.DiaryEntry
 import com.frictionfree.diary.data.model.EntryColor
+import com.frictionfree.diary.sync.ConnectedEdition
 import com.frictionfree.diary.ui.components.ColorPickerRow
 import com.frictionfree.diary.ui.components.FullScreenPhotoViewer
 import com.frictionfree.diary.ui.components.MarkdownEditorToolbar
@@ -263,6 +264,12 @@ fun EditorScreen(
         onDispose {
             viewModel.saveEntry()
         }
+    }
+
+    // Sync leaves the open entry alone, so its text does not change while it is being written.
+    DisposableEffect(uiState.entryId) {
+        ConnectedEdition.openEntryId = uiState.entryId
+        onDispose { ConnectedEdition.openEntryId = null }
     }
 
     Scaffold(
@@ -463,11 +470,9 @@ fun EditorScreen(
             }
         }
     ) { innerPadding ->
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        ConnectedEdition.EntryStatus(uiState.entryId, onRestore = viewModel::restoreText)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
             val availableHeight = maxHeight
             val cardMinHeight = (availableHeight - 16.dp).coerceAtLeast(100.dp)
 
@@ -538,6 +543,7 @@ fun EditorScreen(
                     )
                 }
             }
+        }
         }
     }
 

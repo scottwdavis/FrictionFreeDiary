@@ -223,6 +223,12 @@ class EditorViewModel(
         _uiState.value = _uiState.value.copy(content = newContent)
     }
 
+    /** Puts back an earlier version of the text. */
+    fun restoreText(title: String, content: String) {
+        _uiState.value = _uiState.value.copy(title = title, content = content)
+        saveEntry()
+    }
+
     fun setNotebook(notebookId: String) {
         _uiState.value = _uiState.value.copy(selectedNotebookId = notebookId)
         saveEntry()

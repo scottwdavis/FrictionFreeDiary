@@ -223,6 +223,8 @@ abstract class DiaryDatabase : RoomDatabase() {
 
         fun getInstance(context: Context, passphrase: ByteArray? = null): DiaryDatabase {
             return INSTANCE ?: synchronized(this) {
+                // Another thread may have opened it while this one waited.
+                INSTANCE?.let { return it }
                 try {
                     System.loadLibrary("sqlcipher")
                 } catch (e: Throwable) {
@@ -276,7 +278,7 @@ abstract class DiaryDatabase : RoomDatabase() {
                     builder.openHelperFactory(factory)
                 }
 
-                builder.fallbackToDestructiveMigration()
+                // No destructive fallback: failing to open is better than erasing the diary.
                 val instance = builder.build()
                 INSTANCE = instance
                 instance

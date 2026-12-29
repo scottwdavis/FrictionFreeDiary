@@ -63,7 +63,7 @@ fun OnboardingScreen(
         ),
         OnboardingPageData(
             title = "Zero Data Mining",
-            subtitle = "Zero internet permissions declared. Your thoughts never touch the cloud and strictly belong to you.",
+            subtitle = ConnectedEdition.ONBOARDING_PRIVACY,
             icon = Icons.Default.Security
         ),
         OnboardingPageData(

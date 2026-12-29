@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import com.frictionfree.diary.data.local.entities.EntryTagCrossRef
 import com.frictionfree.diary.data.local.entities.TagEntity
 import kotlinx.coroutines.flow.Flow
@@ -55,10 +56,12 @@ interface TagDao {
     @Query("SELECT tagName FROM entry_tag_cross_ref WHERE entryId = :entryId")
     fun getTagsForEntryFlow(entryId: String): Flow<List<String>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // Upsert, not REPLACE: REPLACE deletes the old row first, which would also
+    // remove the tag from every other entry (ON DELETE CASCADE).
+    @Upsert
     suspend fun insertTag(tag: TagEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertTags(tags: List<TagEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
