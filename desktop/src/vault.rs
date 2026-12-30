@@ -34,7 +34,7 @@ pub fn open(folder: &Path) -> Result<Opened, String> {
     // A window that was just closed may still be sending its last changes.
     let start = Instant::now();
     while lock.try_lock().is_err() {
-        if start.elapsed() > Duration::from_secs(10) {
+        if start.elapsed() > Duration::from_secs(13) {
             return Err("FrictionFree Diary is already open.".into());
         }
         std::thread::sleep(Duration::from_millis(100));

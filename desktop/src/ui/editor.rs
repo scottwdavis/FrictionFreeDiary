@@ -116,6 +116,7 @@ fn Editor(entry: Entry, is_new: bool) -> Element {
     rsx! {
         div { class: "editor",
             input {
+                id: "title",
                 class: "title",
                 placeholder: "Title",
                 "aria-label": "Title",

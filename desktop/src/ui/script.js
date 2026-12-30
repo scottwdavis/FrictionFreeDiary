@@ -1,3 +1,13 @@
+// The window is drawn on animation frames, which stop while it is hidden or minimized. Without this, a window that
+// was just closed could not take in the last key presses.
+const nextFrame = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = (draw) => {
+  let drawn = false;
+  const once = () => { if (!drawn) { drawn = true; draw(performance.now()); } };
+  setTimeout(once, 100);
+  return nextFrame(once);
+};
+
 // Keys that work anywhere in the window. The app listens through window.diaryKeys.
 addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();

@@ -14,7 +14,9 @@ use frictionfree_diary::vault::{self, Opened};
 use frictionfree_diary::worker::{self, Event, Handle, Status};
 use futures_channel::mpsc::{UnboundedReceiver, unbounded};
 use futures_util::StreamExt;
+use futures_util::future::select;
 use look::Look;
+use std::pin::pin;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -204,6 +206,14 @@ impl State {
         }
     }
 
+    /// After very fast typing, the last key presses may still be on their way from the text boxes.
+    async fn save_what_is_on_screen(self) {
+        let boxes = "const box = (id) => document.getElementById(id)?.value; return box('body') === undefined ? null : [box('title'), box('body')];";
+        if let Ok(Some((title, content))) = document::eval(boxes).join::<Option<(String, String)>>().await {
+            self.save_text(Some(title), Some(content));
+        }
+    }
+
     fn change(mut self, edit: impl FnOnce(&mut Entry)) {
         let Some(open) = self.open.read().clone() else { return };
         if !open.saved {
@@ -331,10 +341,18 @@ fn Diary(backend: Backend) -> Element {
     let worker = backend.worker;
     use_wry_event_handler(move |event, _| match event {
         TaoEvent::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
-            let worker = worker.clone();
-            std::thread::spawn(move || {
-                worker.finish(Duration::from_secs(8));
+            std::thread::spawn(|| {
+                std::thread::sleep(Duration::from_secs(12));
                 std::process::exit(0);
+            });
+            let worker = worker.clone();
+            spawn(async move {
+                let too_long = away(|| std::thread::sleep(Duration::from_secs(3)));
+                select(pin!(state.save_what_is_on_screen()), pin!(too_long)).await;
+                std::thread::spawn(move || {
+                    worker.finish(Duration::from_secs(8));
+                    std::process::exit(0);
+                });
             });
         }
         TaoEvent::WindowEvent { event: WindowEvent::Focused(true), .. } => worker.sync_now(),
