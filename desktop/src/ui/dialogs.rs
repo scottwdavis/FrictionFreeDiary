@@ -128,7 +128,8 @@ fn Settings() -> Element {
     rsx! {
         div { class: "form",
             label { "Theme"
-                select { onchange: move |event| { state.look.write().theme = event.value(); save(); },
+                select { onmounted: move |event| async move { let _ = event.set_focus(true).await; },
+                    onchange: move |event| { state.look.write().theme = event.value(); save(); },
                     for (id , name) in THEMES { option { key: "{id}", value: id, selected: look.theme == id, "{name}" } }
                 }
             }
@@ -273,7 +274,9 @@ fn Versions() -> Element {
             },
         }
         div { class: "actions",
-            button { onclick: move |_| state.dialog.set(None), "Close" }
+            button { onmounted: move |event| async move { let _ = event.set_focus(true).await; },
+                onclick: move |_| state.dialog.set(None), "Close"
+            }
         }
     }
 }
