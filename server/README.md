@@ -23,6 +23,8 @@ List, search and read entries, write new ones, add to an entry, and edit one. Th
 
 5. **Connect the phone.** Export a backup first. Then, in the connected edition of the app, open **Settings > Claude Access** and enter the Worker's address and the owner key. The whole diary is copied to the server.
 
+6. **Connect a PC (optional).** The [PC app](../desktop/README.md) uses the same address and owner key. Connect the phone first.
+
 Anyone with the owner key can connect their own Claude account or phone to the diary. To replace it, change the secret. Connections that already exist keep working until they are removed.
 
 ## How sync works

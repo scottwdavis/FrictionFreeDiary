@@ -1,0 +1,96 @@
+name: PC app
+
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "desktop/**", "server/**", ".github/workflows/desktop.yml" ]
+  pull_request:
+    branches: [ "main" ]
+    paths: [ "desktop/**", "server/**", ".github/workflows/desktop.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync with the real server
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry
+          desktop/target
+        key: desktop-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+    - name: Install the libraries for the window
+      run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev
+    - name: Start the server with a throwaway key
+      run: |
+        (cd server && npm ci && printf 'OWNER_KEY=ci-only-key-with-at-least-32-characters\nSAMPLE_DATA=false\n' > .dev.vars)
+        (cd server && npx wrangler dev --port 8787 > /tmp/server.log 2>&1 &)
+        curl --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused --output /dev/null http://127.0.0.1:8787/
+    - name: Test
+      working-directory: desktop
+      run: |
+        cargo test --locked || { tail -50 /tmp/server.log; exit 1; }
+        grep "POST /sync/erase 200" /tmp/server.log # The last step of the test against the server.
+      env:
+        DIARY_TEST_SERVER: http://127.0.0.1:8787
+        DIARY_TEST_KEY: ci-only-key-with-at-least-32-characters
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry
+          desktop/target
+        key: desktop-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+    - name: Test
+      run: cargo test --release --locked
+    - name: Build
+      run: cargo build --release --locked
+    - name: Start the app and check that it opens a diary
+      shell: pwsh
+      run: |
+        $env:FRICTIONFREE_DIARY_DIR = "$env:RUNNER_TEMP\diary"
+        $app = Start-Process target\release\frictionfree-diary.exe -PassThru
+        Start-Sleep 20
+        $app.Refresh()
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $size = [System.Windows.Forms.SystemInformation]::VirtualScreen
+        $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+        [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($size.Left, $size.Top, 0, 0, $picture.Size)
+        $picture.Save("$env:RUNNER_TEMP\window.png")
+        if ($app.HasExited) { throw "The app closed by itself with code $($app.ExitCode)." }
+        if ($app.MainWindowTitle -ne "FrictionFree Diary") { throw "The window is missing: '$($app.MainWindowTitle)'." }
+        if (-not (Test-Path "$env:FRICTIONFREE_DIARY_DIR\diary.db")) { throw "There is no diary file." }
+        # The green of the Connect button shows that the page itself was drawn, and that no problem is shown instead.
+        $green = 0
+        for ($x = 0; $x -lt $picture.Width; $x += 4) { for ($y = 0; $y -lt $picture.Height; $y += 4) {
+          $c = $picture.GetPixel($x, $y)
+          if ([Math]::Abs($c.R - 46) + [Math]::Abs($c.G - 125) + [Math]::Abs($c.B - 50) -lt 12) { $green++ }
+        } }
+        echo "::notice title=Window::$green of the points checked are the Connect button's green"
+        if ($green -lt 100) { throw "The Connect button isn't on the screen." }
+        $app.CloseMainWindow() | Out-Null
+        if (-not $app.WaitForExit(15000)) { throw "The app didn't close." }
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: window
+        path: ${{ runner.temp }}/window.png
+    - uses: actions/upload-artifact@v4
+      with:
+        name: FrictionFreeDiary-Windows
+        path: desktop/target/release/frictionfree-diary.exe

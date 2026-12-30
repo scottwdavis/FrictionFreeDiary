@@ -1,0 +1,33 @@
+[package]
+name = "frictionfree-diary"
+description = "FrictionFree Diary for the PC. Keeps an encrypted copy of the diary and syncs it with your own server."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+chrono = "0.4"
+dioxus = { version = "0.7.10", default-features = false, features = ["desktop", "document", "hooks", "html", "launch", "macro", "minimal", "signals"] }
+futures-channel = "0.3"
+futures-util = "0.3"
+getrandom = "0.4"
+keyring = "4.2"
+regex = "1"
+rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: coordinates must come back exactly as they went out, or they would look like an edit.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+ureq = "3.6"
+uuid = { version = "1", features = ["v4"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true
