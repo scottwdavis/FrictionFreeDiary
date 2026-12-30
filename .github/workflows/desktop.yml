@@ -75,6 +75,14 @@ jobs:
         if ($app.HasExited) { throw "The app closed by itself with code $($app.ExitCode)." }
         if ($app.MainWindowTitle -ne "FrictionFree Diary") { throw "The window is missing: '$($app.MainWindowTitle)'." }
         if (-not (Test-Path "$env:FRICTIONFREE_DIARY_DIR\diary.db")) { throw "There is no diary file." }
+        # The green of the Connect button shows that the page itself was drawn, and that no problem is shown instead.
+        $green = 0
+        for ($x = 0; $x -lt $picture.Width; $x += 4) { for ($y = 0; $y -lt $picture.Height; $y += 4) {
+          $c = $picture.GetPixel($x, $y)
+          if ([Math]::Abs($c.R - 46) + [Math]::Abs($c.G - 125) + [Math]::Abs($c.B - 50) -lt 12) { $green++ }
+        } }
+        echo "::notice title=Window::$green of the points checked are the Connect button's green"
+        if ($green -lt 100) { throw "The Connect button isn't on the screen." }
         $app.CloseMainWindow() | Out-Null
         if (-not $app.WaitForExit(15000)) { throw "The app didn't close." }
     - uses: actions/upload-artifact@v4
