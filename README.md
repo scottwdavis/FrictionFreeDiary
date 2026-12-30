@@ -129,6 +129,9 @@ com.frictionfree.diary/
 
 Both install as the same app, so either can replace the other without losing the diary. In Android Studio, pick one under **Build Variants**.
 
+### PC app
+A Windows app in Rust, in [`desktop/`](desktop/README.md), keeps a copy of the diary on your PC and syncs it with the phone through the same private server.
+
 ### Command Line Build
 ```bash
 # Run unit tests
